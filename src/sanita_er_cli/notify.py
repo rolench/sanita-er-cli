@@ -48,9 +48,17 @@ def send(mode: str, title: str, body: str) -> str:
     return "bell"
 
 
+def _split(command: str) -> list[str]:
+    """Split a command line. Windows paths keep their backslashes (POSIX rules would eat them)."""
+    if sys.platform == "win32":
+        tokens = shlex.split(command, posix=False)
+        return [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
+    return shlex.split(command)
+
+
 def parse_command(command: str) -> list[str]:
     try:
-        argv = shlex.split(command)
+        argv = _split(command)
     except ValueError as exc:
         raise ValidationError(f"Cannot parse --exec command: {exc}") from exc
     if not argv:

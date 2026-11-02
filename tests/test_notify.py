@@ -53,6 +53,17 @@ def test_parse_command() -> None:
             notify.parse_command(bad)
 
 
+def test_parse_command_keeps_windows_backslashes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(notify.sys, "platform", "win32")
+    line = "C:\\Python\\python.exe -c \"print('a b')\" C:\\Users\\me\\out.json"
+    assert notify.parse_command(line) == [
+        "C:\\Python\\python.exe",
+        "-c",
+        "print('a b')",
+        "C:\\Users\\me\\out.json",
+    ]
+
+
 def test_run_hook_passes_the_event_on_stdin(tmp_path: Path) -> None:
     out = tmp_path / "event.json"
     script = f"import sys; open({str(out)!r}, 'w').write(sys.stdin.read())"
