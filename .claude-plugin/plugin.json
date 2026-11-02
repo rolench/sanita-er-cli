@@ -1,0 +1,12 @@
+{
+  "name": "sanita-er",
+  "description": "Teach Claude Code to find open slots for a prescription on CUPWeb (Emilia-Romagna) and to watch until one appears, with the sanita-er CLI. Read-only.",
+  "version": "0.1.0",
+  "author": {
+    "name": "sanita-er-cli contributors"
+  },
+  "homepage": "https://github.com/lore2601/sanita-er-cli",
+  "repository": "https://github.com/lore2601/sanita-er-cli",
+  "license": "Apache-2.0",
+  "keywords": ["cupweb", "emilia-romagna", "healthcare", "waiting-times", "booking", "skills"]
+}

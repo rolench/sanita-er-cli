@@ -1,0 +1,103 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sanita-er-cli"
+dynamic = ["version"]
+description = "An agent-friendly command-line interface for CUPWeb, the Emilia-Romagna regional booking system: see which facilities have open slots for a prescription and watch until one appears (unofficial, read-only)."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "sanita-er-cli contributors" }]
+keywords = ["cupweb", "emilia-romagna", "healthcare", "ssn", "booking", "waiting-times", "cli", "agents", "claude-code"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Natural Language :: Italian",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Utilities",
+  "Typing :: Typed",
+]
+dependencies = [
+  "click>=8.1",
+  "requests>=2.31",
+  "tzdata>=2024.1; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# Needed only by `sanita-er auth login`, which reads the session cookie from a dedicated Chrome.
+browser = ["websocket-client>=1.7"]
+
+[project.scripts]
+sanita-er = "sanita_er_cli.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/lore2601/sanita-er-cli"
+Documentation = "https://github.com/lore2601/sanita-er-cli#readme"
+Issues = "https://github.com/lore2601/sanita-er-cli/issues"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "responses>=0.25",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "types-requests>=2.31",
+  "websocket-client>=1.7",
+]
+
+[tool.hatch.version]
+path = "src/sanita_er_cli/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sanita_er_cli"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "skills", "README.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S", "RUF", "C4", "PT", "RET"]
+ignore = ["S101", "RET504"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S310", "PT018", "E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["websocket", "websocket.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers -m 'not live'"
+testpaths = ["tests"]
+markers = ["live: hits the real CUPWeb site, anonymously (run with `pytest -m live`)"]
+
+[tool.coverage.run]
+source = ["sanita_er_cli"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
