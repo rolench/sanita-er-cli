@@ -99,6 +99,7 @@ until CUPWeb accepts the session, saves it, and closes that Chrome. If you prefe
 | `info priorities` / `channels` / `rights` / `deadline` | Priority classes, where to turn, the guarantee path, the latest date for a class |
 | `delegations list`, `recipes list` | *Experimental.* The people you can act for, the prescriptions CUPWeb offers |
 | `bookings list` / `history`, `waitlists list` | *Experimental.* Booked and past appointments, official waiting lists |
+| `mcp` | Run as an MCP server |
 | `doctor`, `schema`, `config show` / `init` | Setup check, command introspection for agents, configuration |
 
 Global options (`-f`, `--fields`, `--debug`) go **before** the command. `sanita-er schema` prints the
@@ -142,6 +143,18 @@ notify = "auto"        # auto | desktop | bell | none
 
 Environment variables override it: `SANITA_ER_FORMAT`, `SANITA_ER_PROVINCES`, `SANITA_ER_NOTIFY`,
 `SANITA_ER_CHROME`, `SANITA_ER_CONFIG_DIR`, `SANITA_ER_STATE_DIR`.
+
+## MCP server
+
+The same commands are available as an [MCP](https://modelcontextprotocol.io/) server, for Claude Code, Claude Desktop, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and other clients:
+
+```bash
+pipx install --force "sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli"
+claude mcp add --scope user sanita-er -- sanita-er mcp      # Claude Code
+codex mcp add sanita-er -- sanita-er mcp                    # OpenAI Codex
+```
+
+Every tool is read-only. Signing in and `watch` stay on the command line.
 
 ## Privacy and safety
 
