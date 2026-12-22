@@ -20,6 +20,7 @@ chrome-profile/
 config.toml
 *.jsonl
 .env
+*.env
 # Pages saved with --save-html contain personal data
 saved-*.html
 page.html
