@@ -156,7 +156,7 @@ codex mcp add sanita-er -- sanita-er mcp                    # OpenAI Codex
 
 Every tool is read-only. Signing in and `watch` stay on the command line.
 
-To use it from claude.
+To use it from claude.ai, ChatGPT or another computer, `sanita-er mcp --http` runs on a server, with authentication. It never uses credentials stored there: only public information is served, no health data.
 
 ## Privacy and safety
 

@@ -5,7 +5,7 @@ Every command must appear in ``TOOLS`` or, with the reason, in ``EXCLUDED`` (a t
 
 from __future__ import annotations
 
-from sanita_er_cli.mcp_server import Tool
+from sanita_er_cli.mcp_server import Remote, Tool
 
 SERIAL_READS = True  # calls share one CUPWeb session, and `as` changes who it acts for
 
@@ -52,6 +52,23 @@ TOOLS = (
     Tool("info channels"),
     Tool("info rights"),
     Tool("doctor"),
+)
+
+# Everything but the public information needs a personal CUPWeb session, and shows health data.
+REMOTE = Remote(
+    prefixes=("SANITA_ER_",),
+    keep=("SANITA_ER_PROVINCES",),
+    private_dirs=("SANITA_ER_CONFIG_DIR", "SANITA_ER_STATE_DIR"),
+    local_only=(
+        "auth status",
+        "slots",
+        "delegations list",
+        "recipes list",
+        "bookings list",
+        "bookings history",
+        "waitlists list",
+        "doctor",
+    ),
 )
 
 EXCLUDED = {

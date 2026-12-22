@@ -6,7 +6,7 @@ import sys
 
 import click
 
-from sanita_er_cli import __version__, mcp_server, mcp_tools
+from sanita_er_cli import __version__, config, mcp_server, mcp_tools
 from sanita_er_cli.commands._common import pass_app
 from sanita_er_cli.context import AppContext
 from sanita_er_cli.errors import SetupError, ValidationError
@@ -53,19 +53,25 @@ def command(
     the README. Needs the `mcp` extra: pipx install "sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli".
 
     With --http it serves on http://HOST:PORT/mcp, for a remote server.
-    Needs the `remote` extra. Authentication is set with SANITA_ER_MCP_* variables.
+    Needs the `remote` extra. Authentication is set with SANITA_ER_MCP_* variables. In this mode the
+    credentials stored on the server are never used.
     """
     root = ctx.find_root().command
     if list_tools:
-        catalog = mcp_server.tool_catalog(root, mcp_tools.TOOLS)
+        hidden = mcp_tools.REMOTE.local_only if over_http else ()
+        tools = [t for t in mcp_tools.TOOLS if t.command not in hidden]
+        catalog = mcp_server.tool_catalog(root, tools)
         app.printer.item({"tools": catalog})
         return
     try:
         dispatcher = mcp_server.Dispatcher(
             root,
             mcp_tools.TOOLS,
-            serial_reads=mcp_tools.SERIAL_READS,
+            # Remote callers share no session: each brings their own credentials, or none.
+            serial_reads=mcp_tools.SERIAL_READS and not over_http,
             timeout=timeout,
+            remote=mcp_tools.REMOTE if over_http else None,
+            remote_settings={"SANITA_ER_CONFIG": str(config.config_path(app.env))},
         )
         if over_http:
             from sanita_er_cli import mcp_http
@@ -84,7 +90,7 @@ def command(
     if over_http:
         try:
             settings = mcp_http.RemoteSettings.from_env(app.env)
-            mcp_http.check_exposure(settings, host)
+            mcp_http.check_exposure(settings, host, mcp_tools.REMOTE)
         except mcp_http.RemoteConfigError as exc:
             raise ValidationError(
                 str(exc), hint="See `sanita-er mcp --help`.", reason="unsafeOrInvalidSetup"
