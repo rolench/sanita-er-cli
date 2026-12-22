@@ -156,6 +156,8 @@ codex mcp add sanita-er -- sanita-er mcp                    # OpenAI Codex
 
 Every tool is read-only. Signing in and `watch` stay on the command line.
 
+To use it from claude.
+
 ## Privacy and safety
 
 - Everything is local. There is no telemetry and nothing is sent anywhere but `cupweb.it`.

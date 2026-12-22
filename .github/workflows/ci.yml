@@ -97,8 +97,14 @@ jobs:
           /tmp/smoke/bin/sanita-er --version
           /tmp/smoke/bin/sanita-er schema > /dev/null
           /tmp/smoke/bin/sanita-er mcp --list-tools > /dev/null
+          VIRTUAL_ENV=/tmp/smoke uv pip install "$(echo dist/*.whl)[remote]"
+          if /tmp/smoke/bin/sanita-er mcp --http --host 0.0.0.0; then exit 1; fi  # no authentication: must refuse
           /tmp/smoke/bin/sanita-er config show
           /tmp/smoke/bin/sanita-er doctor --offline
+      - name: Build the container image
+        run: |
+          docker build -t sanita-er-mcp .
+          docker run --rm sanita-er-mcp --list-tools > /dev/null
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: dist

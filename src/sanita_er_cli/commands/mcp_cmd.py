@@ -1,4 +1,4 @@
-"""``sanita-er mcp``: serve the CLI as an MCP server over stdio."""
+"""``sanita-er mcp``: serve the CLI as an MCP server, over stdio or HTTP."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import click
 from sanita_er_cli import __version__, mcp_server, mcp_tools
 from sanita_er_cli.commands._common import pass_app
 from sanita_er_cli.context import AppContext
-from sanita_er_cli.errors import SetupError
+from sanita_er_cli.errors import SetupError, ValidationError
 from sanita_er_cli.output import info
 
 
@@ -21,34 +21,83 @@ from sanita_er_cli.output import info
     show_default=True,
     help="Seconds before a tool call is stopped.",
 )
+@click.option("--http", "over_http", is_flag=True, help="Serve over HTTP instead of stdio.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="With --http: address to listen on. Others than localhost need authentication.",
+)
+@click.option(
+    "--port",
+    type=click.IntRange(1, 65535),
+    default=8000,
+    show_default=True,
+    help="With --http: port to listen on.",
+)
 @click.option("--list-tools", is_flag=True, help="Print the tools as JSON and exit.")
 @pass_app
 @click.pass_context
-def command(ctx: click.Context, app: AppContext, timeout: int, list_tools: bool) -> None:
-    """Run as an MCP server (stdio), for Claude, Codex, Antigravity and other MCP clients.
+def command(
+    ctx: click.Context,
+    app: AppContext,
+    timeout: int,
+    over_http: bool,
+    host: str,
+    port: int,
+    list_tools: bool,
+) -> None:
+    """Run as an MCP server, for Claude, Codex, Antigravity and other MCP clients.
 
-    The client starts this command by itself: see docs/mcp.md for how to connect each one.
-    Needs the `mcp` extra: pipx install "sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli".
+    By default the client starts this command by itself and talks to it over stdio: see
+    the README. Needs the `mcp` extra: pipx install "sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli".
+
+    With --http it serves on http://HOST:PORT/mcp, for a remote server.
+    Needs the `remote` extra. Authentication is set with SANITA_ER_MCP_* variables.
     """
     root = ctx.find_root().command
     if list_tools:
-        app.printer.item({"tools": mcp_server.tool_catalog(root, mcp_tools.TOOLS)})
+        catalog = mcp_server.tool_catalog(root, mcp_tools.TOOLS)
+        app.printer.item({"tools": catalog})
         return
     try:
-        server = mcp_server.build_server(
+        dispatcher = mcp_server.Dispatcher(
             root,
             mcp_tools.TOOLS,
-            version=__version__,
-            instructions=mcp_tools.INSTRUCTIONS,
             serial_reads=mcp_tools.SERIAL_READS,
             timeout=timeout,
         )
+        if over_http:
+            from sanita_er_cli import mcp_http
+        else:
+            server = mcp_server.build_server(
+                dispatcher, version=__version__, instructions=mcp_tools.INSTRUCTIONS
+            )
     except ImportError as exc:
+        extra = "remote" if over_http else "mcp"
         raise SetupError(
-            "MCP mode needs the optional 'mcp' package",
-            hint="Install the extra: pipx install --force 'sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli'",
+            f"This mode needs the optional '{extra}' dependencies",
+            hint="Install the extra: pipx install --force "
+            f"'sanita-er-cli[browser,{extra}] @ git+https://github.com/lore2601/sanita-er-cli'",
             reason="missingDependency",
         ) from exc
+    if over_http:
+        try:
+            settings = mcp_http.RemoteSettings.from_env(app.env)
+            mcp_http.check_exposure(settings, host)
+        except mcp_http.RemoteConfigError as exc:
+            raise ValidationError(
+                str(exc), hint="See `sanita-er mcp --help`.", reason="unsafeOrInvalidSetup"
+            ) from exc
+        mcp_http.serve_http(
+            dispatcher,
+            settings,
+            version=__version__,
+            instructions=mcp_tools.INSTRUCTIONS,
+            host=host,
+            port=port,
+        )
+        return
     if sys.stdin.isatty():
         info("Waiting for an MCP client on stdin (Ctrl-C to stop). See the README.")
     mcp_server.serve(server)
