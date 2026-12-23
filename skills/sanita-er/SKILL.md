@@ -1,6 +1,6 @@
 ---
 name: sanita-er
-description: Personal assistant for the Emilia-Romagna health portals (Fascicolo Sanitario Elettronico and CUPWeb) through the `sanita-er` CLI. Use it when the user asks to see or download medical documents, reports (referti), prescriptions (ricette, impegnative, NRE), payments or receipts, the family doctor's hours, who accessed their record; to find where and when a visit or exam can be booked, watch for an earlier slot, book, cancel, or join a waiting list; or to do any of this for a person who delegated them. Also for how crowded the emergency departments (pronto soccorso) are now. Changes are always prepared first and sent only after the user's explicit yes.
+description: Personal assistant for the Emilia-Romagna health portals (Fascicolo Sanitario Elettronico and CUPWeb) through the `sanita-er` CLI. Use it when the user asks to see or download medical documents, reports (referti), prescriptions (ricette, impegnative, NRE), payments or receipts, the family doctor's hours, who accessed their record; to find where and when a visit or exam can be booked, watch for an earlier slot, book, cancel, or join a waiting list; or to do any of this for a person who delegated them. Also for how crowded the emergency departments (pronto soccorso) are now, and which CAU is nearest or open. Changes are always prepared first and sent only after the user's explicit yes.
 ---
 
 # Emilia-Romagna health portals via `sanita-er`

@@ -596,3 +596,10 @@ def test_a_busy_session_is_reported_and_a_stale_lock_removed(tokens: TokenStore)
     with tokens.lock(timeout=0.05):
         assert stale.exists()
     assert not stale.exists()
+
+
+def test_download_folder_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sanita_er_cli.commands.documents import download
+
+    monkeypatch.setenv("SANITA_ER_DOWNLOAD_DIR", "somewhere")
+    assert str(download.make_context("download", ["1"]).params["out"]) == "somewhere"

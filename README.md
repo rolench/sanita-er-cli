@@ -118,6 +118,7 @@ until both services accept the sign-in, saves the sessions, and closes that Chro
 | `info priorities` / `channels` / `rights` / `deadline` | Priority classes, where to turn, the guarantee path, the latest date for a class |
 | `emergency list` / `show NAME` | Patients waiting now in the emergency departments (PS) of Romagna, Ferrara and Bologna, by colour code; average wait for Romagna only. No login. Indicative: in an emergency call 112 or 118 |
 | `cau list` | The CAU, for minor urgent problems: address, hours, open now (`--open`), by province or nearest to a town (`--near PLACE`). No login, no waits: nobody publishes them |
+| `mcp` | Run as an [MCP server](#mcp-server) |
 | `doctor`, `schema`, `config show` / `init` | Setup check, command introspection for agents, configuration |
 
 Global options (`-f`, `--fields`, `--debug`) go **before** the command. `sanita-er schema` prints the
@@ -161,7 +162,47 @@ notify = "auto"        # auto | desktop | bell | none
 ```
 
 Environment variables override it: `SANITA_ER_FORMAT`, `SANITA_ER_PROVINCES`, `SANITA_ER_NOTIFY`,
-`SANITA_ER_CHROME`, `SANITA_ER_CONFIG_DIR`, `SANITA_ER_STATE_DIR`.
+`SANITA_ER_CHROME`, `SANITA_ER_CONFIG_DIR`, `SANITA_ER_STATE_DIR`. `SANITA_ER_DOWNLOAD_DIR` is the folder for
+downloads when `--out` is not given.
+
+## MCP server
+
+The same commands are available as an [MCP](https://modelcontextprotocol.io/) server, for Claude Code, Claude Desktop, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and other clients:
+
+```bash
+pipx install --force "sanita-er-cli[browser,mcp] @ git+https://github.com/lore2601/sanita-er-cli"
+claude mcp add --scope user sanita-er -- sanita-er mcp      # Claude Code
+codex mcp add sanita-er -- sanita-er mcp                    # OpenAI Codex
+```
+
+For the others, add a stdio server with command `sanita-er` (its full path, if the client does not
+find it) and argument `mcp`. `sanita-er mcp --list-tools` prints the tools. If an agent can already
+run shell commands, the [skill](skills/sanita-er/SKILL.md) is enough: use one or the other.
+
+- **It reads, and it prepares.** Documents, prescriptions, slots, appointments, payments, emergency
+  departments and CAU, for you or for who delegated you. Bookings, cancellations and waiting lists
+  stop at the plan.
+- **`confirm` is not a tool.** No model can send a change through MCP: you read the plan, then run
+  `sanita-er confirm CODE` in a terminal within ten minutes.
+- **Signing in and `watch`** stay on the command line too.
+- **Downloads** go to `~/sanita-er`, or to `SANITA_ER_DOWNLOAD_DIR`: the model cannot choose the
+  folder.
+- **What the model reads goes to its provider,** and here it is health data. Decide whether you want
+  that before connecting a client.
+
+### On a server
+
+`sanita-er mcp --http` (extra `remote`, or the `Dockerfile`) serves claude.ai, ChatGPT or another
+computer. It offers only public information, without any health data: `emergency`, `cau` and `info`.
+Beyond localhost it refuses to start without authentication:
+
+| Variable | Meaning |
+|---|---|
+| `SANITA_ER_MCP_TOKEN` | A bearer token of at least 32 random characters (`openssl rand -hex 32`) |
+| `SANITA_ER_MCP_OAUTH` | `google` or `github`, instead of the token or with it |
+| `SANITA_ER_MCP_OAUTH_CLIENT_ID`, `SANITA_ER_MCP_OAUTH_CLIENT_SECRET` | The OAuth application |
+| `SANITA_ER_MCP_ALLOWED_USERS` | Who may sign in: e-mail addresses (Google), user names or ids (GitHub) |
+| `SANITA_ER_MCP_PUBLIC_URL` | The https address of the server, without a path |
 
 ## Privacy and safety
 

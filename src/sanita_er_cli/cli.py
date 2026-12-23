@@ -88,6 +88,7 @@ def _register() -> None:
         documents,
         emergency,
         info,
+        mcp_cmd,
         schema,
         slots,
         watch,
@@ -106,6 +107,7 @@ def _register() -> None:
         cau,
         config_cmd,
         doctor,
+        mcp_cmd,
         schema,
     ):
         for command in module.COMMANDS:

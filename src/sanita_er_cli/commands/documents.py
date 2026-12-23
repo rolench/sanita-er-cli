@@ -178,7 +178,8 @@ def out_option(fn: Any) -> Any:
         "--out",
         type=click.Path(file_okay=False, path_type=Path),
         default=Path(),
-        show_default="current folder",
+        envvar="SANITA_ER_DOWNLOAD_DIR",
+        show_default="SANITA_ER_DOWNLOAD_DIR, or the current folder",
         help="Folder for the files (created if missing). Existing files are never replaced.",
     )(fn)
 
