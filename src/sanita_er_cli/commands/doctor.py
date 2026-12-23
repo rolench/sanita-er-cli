@@ -6,13 +6,16 @@ import importlib.util
 from collections.abc import Callable
 
 import click
+import requests
 
 from sanita_er_cli import cdp, views
 from sanita_er_cli.commands._common import pass_app
 from sanita_er_cli.context import AppContext
 from sanita_er_cli.cupweb import CHECK_PAGE, HOME_URL, LOGIN_ENTRY, CupWeb, is_anonymous
 from sanita_er_cli.errors import SaniError
-from sanita_er_cli.http import BASE_URL, Http
+from sanita_er_cli.fse import LOGIN_ENTRY as FSE_LOGIN
+from sanita_er_cli.fse import expires_at
+from sanita_er_cli.http import BASE_URL, USER_AGENT, Http
 
 
 def _run(name: str, fn: Callable[[], str]) -> dict[str, object]:
@@ -32,7 +35,7 @@ def _expect(condition: bool, message: str) -> str:
 @click.option("--offline", is_flag=True, help="Only check local things, do not touch the network.")
 @pass_app
 def command(app: AppContext, offline: bool) -> None:
-    """Check the local setup and, unless --offline, that CUPWeb still looks as the CLI expects."""
+    """Check the local setup and, unless --offline, that the services look as the CLI expects."""
     checks: list[dict[str, object]] = []
 
     def websocket_check() -> str:
@@ -53,12 +56,32 @@ def command(app: AppContext, offline: bool) -> None:
             return "no saved session (run `sanita-er auth login`)"
         return f"session saved {data.saved_at}, profile {data.profile}"
 
+    def fse_session_check() -> str:
+        tokens = app.token_store.load()
+        if tokens is None:
+            return "no saved session (run `sanita-er auth login`)"
+        ok = expires_at(tokens.refresh) > app.now().timestamp()
+        return "session saved" if ok else "the saved session has expired"
+
     checks.append(_run("local: websocket-client", websocket_check))
     checks.append(_run("local: Chrome", chrome_check))
-    checks.append(_run("local: saved session", session_check))
+    checks.append(_run("local: CUPWeb session", session_check))
+    checks.append(_run("local: FSE session", fse_session_check))
 
     if not offline:
         anon = CupWeb(Http(sleep=app.sleep), app.store, app.now)
+
+        def fse_app() -> str:
+            try:
+                page = requests.get(FSE_LOGIN, timeout=20, headers={"User-Agent": USER_AGENT})
+            except requests.RequestException as exc:
+                raise SaniError(f"could not reach the FSE: {type(exc).__name__}") from exc
+            return _expect(
+                page.status_code == 200 and "<app-root" in page.text,
+                "the FSE web app is where the CLI expects it",
+            )
+
+        checks.append(_run("fse: web app", fse_app))
 
         def home() -> str:
             page = anon.http.get(HOME_URL)

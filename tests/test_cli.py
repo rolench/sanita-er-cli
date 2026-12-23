@@ -19,13 +19,17 @@ from .conftest import (
     BASE,
     NRE,
     SECRET_COOKIE,
+    SELF_CF,
     WIZARD,
     Clock,
     Result,
+    acting_page,
+    fake_token,
     fixture_text,
     mock_anonymous,
     mock_page,
     mock_slots,
+    mock_wizard,
 )
 
 Run = Callable[..., Result]
@@ -155,8 +159,10 @@ def test_config_defaults_and_environment(
 def test_auth_status(run: Run, rsps: responses.RequestsMock, signed_in: SessionStore) -> None:
     mock_page(rsps, "listaprenotazioni.htm", fixture_text("bookings.html"))
     status = run("auth", "status").json
+    assert status["fse"]["saved"] is False
+    status = status["cupweb"]
     assert status["loggedIn"] is True and status["cookies"] == ["JSESSIONID"]
-    offline = run("auth", "status", "--offline").json
+    offline = run("auth", "status", "--offline").json["cupweb"]
     assert offline["loggedIn"] is None
     assert SECRET_COOKIE not in run("auth", "status").out
 
@@ -164,14 +170,11 @@ def test_auth_status(run: Run, rsps: responses.RequestsMock, signed_in: SessionS
 def test_auth_status_when_expired_or_missing(
     run: Run, rsps: responses.RequestsMock, store: SessionStore, clock: Clock
 ) -> None:
-    assert run("auth", "status").json == {
-        "saved": False,
-        "loggedIn": None,
-        "hint": "Not signed in: run `sanita-er auth login`.",
-    }
+    missing = run("auth", "status").json
+    assert missing["cupweb"]["saved"] is False and missing["fse"]["loggedIn"] is None
     store.new([{"name": "JSESSIONID", "value": "x" * 20, "domain": "www.cupweb.it"}], clock.now())
     mock_anonymous(rsps)
-    status = run("auth", "status").json
+    status = run("auth", "status").json["cupweb"]
     assert status["loggedIn"] is False and "expired" in status["hint"]
 
 
@@ -233,6 +236,10 @@ class FakeBrowser:
         monkeypatch.setattr(cdp, "tab_urls", lambda _url: list(self.urls))
         monkeypatch.setattr(cdp, "cupweb_cookies", lambda _url, connector=None: list(self.cookies))
         monkeypatch.setattr(cdp, "close_browser", lambda _url, connector=None: self.close())
+        self.tokens: dict[str, Any] | None = None
+        self.opened: list[str] = []
+        monkeypatch.setattr(cdp, "fse_tokens", lambda _url, connector=None: self.tokens)
+        monkeypatch.setattr(cdp, "open_tab", lambda _url, page: self.opened.append(page))
         monkeypatch.setattr(cdp, "find_chrome", lambda _env=None: "/bin/chrome")
         monkeypatch.setattr(cdp, "launch", self.launch)
 
@@ -256,13 +263,42 @@ def test_auth_login_saves_the_session_and_closes_the_browser(
     browser = FakeBrowser(monkeypatch, alive=False)
     browser.sign_in()
     mock_page(rsps, "listaprenotazioni.htm", fixture_text("bookings.html"))
-    result = run("auth", "login")
+    result = run("auth", "login", "--only", "cupweb")
     assert result.code == 0, result.err
     assert result.json["loggedIn"] is True and result.json["browserClosed"] is True
     assert browser.closed and len(browser.launched) == 1
     assert browser.launched[0][3].endswith("startCWR.htm?contratto=SSN")
     assert store.require().profile == "self"
     assert SECRET_COOKIE not in result.out + result.err
+
+
+def test_auth_login_signs_in_to_both_with_one_browser(
+    run: Run, rsps: responses.RequestsMock, store: SessionStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    browser = FakeBrowser(monkeypatch, alive=False)
+    browser.sign_in()
+    access, refresh = fake_token(600, "a"), fake_token(3600, "r")
+    browser.tokens = {"access": access, "refresh": refresh, "cf": SELF_CF, "device": "d"}
+    mock_page(rsps, "listaprenotazioni.htm", fixture_text("bookings.html"))
+    result = run("auth", "login")
+    assert result.code == 0, result.err
+    assert result.json["services"] == ["fse", "cupweb"]
+    assert result.json["fseUntil"] == "2026-11-02T11:00:00+01:00"
+    assert len(browser.launched) == 1 and browser.launched[0][3].endswith("/fse20/")
+    assert browser.opened == ["https://www.cupweb.it/cup_web_regionale/startCWR.htm?contratto=SSN"]
+    assert browser.closed
+    assert access not in result.out + result.err and refresh not in result.out + result.err
+    assert store.require().profile == "self"
+
+
+def test_auth_login_ignores_the_expired_tokens_of_an_old_tab(
+    run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    browser = FakeBrowser(monkeypatch)
+    old = fake_token(-10)
+    browser.tokens = {"access": old, "refresh": old, "cf": SELF_CF}
+    result = run("auth", "login", "--only", "fse", "--timeout", "10s")
+    assert result.error["reason"] == "loginTimeout"
 
 
 def test_auth_login_waits_until_the_probe_succeeds(
@@ -284,7 +320,7 @@ def test_auth_login_waits_until_the_probe_succeeds(
         browser.urls = ["https://www.cupweb.it/cup_web_regionale/main.htm"]
 
     monkeypatch.setattr("sanita_er_cli.cli.time.sleep", sleeping)
-    result = run("auth", "login", "--keep-browser")
+    result = run("auth", "login", "--only", "cupweb", "--keep-browser")
     assert result.code == 0 and result.json["browserClosed"] is False
     assert not browser.closed and not browser.launched
     assert clock.slept  # it waited at least once
@@ -295,7 +331,7 @@ def test_auth_login_times_out(
 ) -> None:
     browser = FakeBrowser(monkeypatch)
     browser.urls = ["https://idp.example/spid"]
-    result = run("auth", "login", "--timeout", "10s")
+    result = run("auth", "login", "--only", "cupweb", "--timeout", "10s")
     assert result.code == 2 and result.error["reason"] == "loginTimeout"
     assert not browser.closed
 
@@ -337,7 +373,7 @@ def test_slots_json(run: Run, rsps: responses.RequestsMock, signed_in: SessionSt
     assert data["recipe"]["priority"]["class"] == "D"
     assert data["actingAs"] == "self" and data["source"] == "cupweb.it"
     assert data["filters"]["provinces"] == ["MO"]
-    body = rsps.calls[0].request.body
+    body = rsps.calls[-1].request.body
     assert f"hid0={NRE}" in body
 
 
@@ -414,8 +450,7 @@ def test_slots_closed_online(
 def test_slots_unrecognised_page(
     run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
 ) -> None:
-    rsps.add(responses.POST, WIZARD, body=fixture_text("slots_unknown.html"))
-    rsps.add(responses.GET, WIZARD, body=fixture_text("recipes_list.html"))
+    mock_slots(rsps, "slots_unknown.html")
     data = run("slots", NRE).json
     assert data["state"] == "unknown" and "--save-html" in data["hint"]
 
@@ -433,7 +468,7 @@ def test_slots_need_a_login_and_a_valid_nre(
     run: Run, rsps: responses.RequestsMock, store: SessionStore, signed_in: SessionStore
 ) -> None:
     assert run("slots", "123").error["reason"] == "invalidNre"
-    mock_anonymous(rsps, "prenotazioneSpecialistica.htm", responses.POST)
+    mock_anonymous(rsps, "prenotazione.htm")
     result = run("slots", NRE)
     assert result.code == 2 and result.error["reason"] == "loginRequired"
 
@@ -446,65 +481,42 @@ def test_slots_without_any_session(run: Run) -> None:
 def test_slots_as_a_delegation(
     run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
 ) -> None:
-    rsps.add(responses.GET, f"{BASE}/switchuser.htm", body=fixture_text("bookings.html"))
-    mock_slots(rsps)
-    data = run("slots", NRE, "--as", "1", "-p", "MO").json
-    assert data["actingAs"] == "1"
-    assert "relazioneTutelaIndex=1" in rsps.calls[0].request.url
-    assert signed_in.require().profile == "1"
-    # without --as the session keeps acting for the same person, and says so
-    mock_slots(rsps)
-    assert run("slots", NRE, "-p", "MO").json["actingAs"] == "1"
-    mock_slots(rsps)
-    back = run("slots", NRE, "--as", "self")
-    assert back.code == 2 and back.error["reason"] == "switchBackUnsupported"
-    assert run("slots", NRE, "--as", "-3").code == 3
+    own, acting = fixture_text("switch_links.html"), acting_page("Persona Due")
+    recipes = fixture_text("recipes_list.html").replace("<body>", "<body>" + acting)
+    for page in (own, acting, acting, own):
+        mock_page(rsps, "prenotazione.htm", page)
+    mock_page(rsps, "switchuser.htm", "ok")
+    mock_page(rsps, "prenotazioneSpecialistica.htm", recipes)
+    mock_page(rsps, "prenotazioneSpecialistica.htm", fixture_text("recipes_list.html"))
+    rsps.add(responses.POST, WIZARD, body=fixture_text("slots_step2.html"))
+    assert run("slots", NRE, "--as", "due", "-p", "MO").json["actingAs"] == "Persona Due"
+    assert signed_in.require().profile == "Persona Due"
+    # without --as the answer is about yourself again
+    assert run("slots", NRE, "-p", "MO").json["actingAs"] == "self"
+    # a number would mean different people on the two services; an ambiguous name is refused
+    assert run("slots", NRE, "--as", "1").error["reason"] == "personByNumber"
+    assert run("slots", NRE, "--as", "persona").error["reason"] == "unknownPerson"
+
+
+def test_slots_empty_is_asked_twice(
+    run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
+) -> None:
+    mock_wizard(rsps)
+    empty = "<html><body>Passo 2 / 4 <p>Nessuna disponibilit\u00e0</p></body></html>"
+    rsps.add(responses.POST, WIZARD, body=empty)
+    rsps.add(responses.POST, WIZARD, body=fixture_text("slots_step2.html"))
+    assert run("slots", NRE).json["total"] == 13
 
 
 def test_a_session_secret_never_appears_in_output(
     run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
 ) -> None:
+    mock_wizard(rsps)
     rsps.add(responses.POST, WIZARD, status=500)
     result = run("--debug", "slots", NRE)
     assert result.code == 1
     assert SECRET_COOKIE not in result.out + result.err
     assert "jsessionid" not in (result.out + result.err).lower()
-
-
-# ------------------------------------------------------------------------ other read-only pages
-
-
-def test_recipes_list(run: Run, rsps: responses.RequestsMock, signed_in: SessionStore) -> None:
-    mock_page(rsps, "prenotazioneSpecialistica.htm", fixture_text("recipes_list.html"))
-    data = run("recipes", "list").json
-    assert data["count"] == 2
-    assert data["recipes"][0]["nre"] == "080A00000000001"
-    assert data["recipes"][1]["description"] == "ECOGRAFIA DI ESEMPIO"
-
-
-def test_bookings_history_and_waitlists(
-    run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
-) -> None:
-    mock_page(rsps, "listaprenotazioni.htm", fixture_text("bookings.html"))
-    mock_page(rsps, "listaprenotazionipassate.htm", fixture_text("bookings.html"))
-    mock_page(rsps, "elencoPreliste.htm", fixture_text("bookings_empty.html"))
-    upcoming = run("bookings", "list", "-n", "1").json
-    assert upcoming["count"] == 2 and len(upcoming["bookings"]) == 1 and upcoming["truncated"]
-    assert upcoming["bookings"][0]["struttura"] == "OSPEDALE DI ESEMPIO"
-    assert run("bookings", "history").json["count"] == 2
-    empty = run("waitlists", "list").json
-    assert empty["waitlists"] == [] and "No rows found" in empty["note"]
-    assert "STRUTTURA" in run("-f", "table", "bookings", "list").out
-
-
-def test_delegations_list(run: Run, rsps: responses.RequestsMock, signed_in: SessionStore) -> None:
-    mock_page(rsps, "main.htm", fixture_text("switch_links.html"))
-    data = run("delegations", "list").json
-    assert data["delegations"] == [
-        {"index": 0, "label": "Persona Uno"},
-        {"index": 1, "label": "Persona Due"},
-    ]
-    assert data["actingAs"] == "self"
 
 
 # ------------------------------------------------------------------------ watch
@@ -548,6 +560,21 @@ def test_watch_stops_when_a_slot_in_the_area_appears(
     ]
     assert json.loads(hook_out.read_text())["count"] == 2
     assert signed_in.require().validated_at != signed_in.require().saved_at
+
+
+def test_watch_survives_another_command_switching_person(
+    run: Run, rsps: responses.RequestsMock, signed_in: SessionStore
+) -> None:
+    own = fixture_text("switch_links.html")
+    for page in (own, own, acting_page("Persona Due"), own):
+        mock_page(rsps, "prenotazione.htm", page)
+    mock_page(rsps, "switchuser.htm", "ok")
+    mock_page(rsps, "prenotazioneSpecialistica.htm", fixture_text("recipes_list.html"))
+    rsps.add(responses.POST, WIZARD, body=fixture_text("slots_closed.html"))
+    rsps.add(responses.POST, WIZARD, body=fixture_text("slots_step2.html"))
+    result = run("watch", NRE, "-p", "MO", "--notify", "none")
+    assert result.code == 0, result.err
+    assert any(c.request.url == f"{BASE}/switchuser.htm" for c in rsps.calls)
 
 
 def test_watch_without_a_match_exits_6(
@@ -602,14 +629,21 @@ def test_watch_table_output_is_human(
 def test_doctor_offline(run: Run) -> None:
     result = run("doctor", "--offline")
     names = [c["check"] for c in result.json["checks"]]
-    assert names == ["local: websocket-client", "local: Chrome", "local: saved session"]
+    assert names == [
+        "local: websocket-client",
+        "local: Chrome",
+        "local: CUPWeb session",
+        "local: FSE session",
+    ]
 
 
 def test_doctor_online(run: Run, rsps: responses.RequestsMock, signed_in: SessionStore) -> None:
     mock_page(rsps, "main.htm", fixture_text("home_anonymous.html"))
     mock_anonymous(rsps)
     mock_page(rsps, "listaprenotazioni.htm", fixture_text("bookings.html"))
+    rsps.add(responses.GET, "https://www.fascicolo-sanitario.it/fse20/", body="<app-root>")
     result = run("doctor")
+    assert result.json["ok"] is True
     checks = {c["check"]: c for c in result.json["checks"]}
     assert checks["cupweb: home page"]["ok"] and checks["cupweb: sign-in link"]["ok"]
     assert checks["cupweb: login redirect"]["ok"]
@@ -624,4 +658,4 @@ def test_doctor_reports_a_site_that_changed(
     data = result.json
     assert data["ok"] is False
     failed = {c["check"] for c in data["checks"] if not c["ok"]}
-    assert {"cupweb: sign-in link", "cupweb: login redirect"} <= failed
+    assert {"fse: web app", "cupweb: sign-in link", "cupweb: login redirect"} <= failed

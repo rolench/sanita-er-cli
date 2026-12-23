@@ -1,4 +1,4 @@
-"""Shared state for commands: configuration, clock, HTTP, session store and the CUPWeb client."""
+"""Shared state for commands: configuration, clock, session stores and the two clients."""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ from functools import cached_property
 from zoneinfo import ZoneInfo
 
 from sanita_er_cli import config as cfg
-from sanita_er_cli import validation
 from sanita_er_cli.config import Config
 from sanita_er_cli.cupweb import CupWeb
+from sanita_er_cli.fse import Fse, TokenStore
 from sanita_er_cli.http import Http
 from sanita_er_cli.output import Printer
+from sanita_er_cli.plans import PlanStore
 from sanita_er_cli.session import SessionStore
 
 ROME = ZoneInfo("Europe/Rome")
@@ -50,15 +51,26 @@ class AppContext:
     def cupweb(self) -> CupWeb:
         return CupWeb(self.http, self.store, self.now)
 
+    @cached_property
+    def token_store(self) -> TokenStore:
+        return TokenStore(cfg.fse_session_path(self.env))
+
+    @cached_property
+    def fse(self) -> Fse:
+        return Fse(self.token_store, clock=lambda: self.now().timestamp(), sleep=self.sleep)
+
+    @cached_property
+    def plans(self) -> PlanStore:
+        return PlanStore(cfg.plans_dir(self.env))
+
     @contextmanager
     def session(self, as_profile: str | None = None) -> Iterator[CupWeb]:
-        """A CUPWeb client with the saved session, acting as ``as_profile`` if given.
+        """A CUPWeb client with the saved session, acting as ``as_profile`` (default: yourself).
 
         Cookies the server rotated are saved when the block ends without an error.
         """
         client = self.cupweb
         client.attach()
-        if as_profile is not None:
-            client.use_profile(validation.profile_index(as_profile))
+        client.use_person(as_profile)
         yield client
         client.persist()

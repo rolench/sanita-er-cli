@@ -55,6 +55,14 @@ def session_path(env: Mapping[str, str] | None = None) -> Path:
     return state_dir(env) / "session.json"
 
 
+def fse_session_path(env: Mapping[str, str] | None = None) -> Path:
+    return state_dir(env) / "fse_session.json"
+
+
+def plans_dir(env: Mapping[str, str] | None = None) -> Path:
+    return state_dir(env) / "plans"
+
+
 def browser_profile_dir(env: Mapping[str, str] | None = None) -> Path:
     return state_dir(env) / "chrome-profile"
 

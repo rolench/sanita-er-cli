@@ -144,7 +144,7 @@ def command(
     with app.session(as_profile) as cupweb:
         watcher = watch.Watcher(
             options,
-            lambda: _read(cupweb, code),
+            lambda: _read(cupweb, code, as_profile),
             now=app.now,
             sleep=app.sleep,
             emit=emit,
@@ -153,7 +153,9 @@ def command(
         watcher.run()
 
 
-def _read(cupweb: Any, nre: str) -> Any:
+def _read(cupweb: Any, nre: str, as_profile: str | None) -> Any:
+    # Another command may have switched person since the last reading: put it right first.
+    cupweb.use_person(as_profile)
     page, _raw = cupweb.slots(nre)
     cupweb.persist()  # polling keeps the session alive: remember when it last answered
     return page

@@ -189,3 +189,41 @@ def test_close_browser_tolerates_the_dropped_socket(rsps: responses.RequestsMock
     sock = FakeSocket({"Browser.close": {"result": {}}}, drop_on_recv=True)
     cdp.close_browser(ENDPOINT, lambda _url: sock)
     assert sock.closed and sock.sent[0]["method"] == "Browser.close"
+
+
+def test_fse_tokens_are_read_only_from_the_fse_tab(rsps: responses.RequestsMock) -> None:
+    page_ws = "ws://127.0.0.1:9222/devtools/page/1"
+    tabs = [
+        {"type": "page", "url": "https://evil.example/fse20/", "webSocketDebuggerUrl": page_ws},
+        {
+            "type": "page",
+            "url": "https://www.fascicolo-sanitario.it/fse20/it/home",
+            "webSocketDebuggerUrl": page_ws,
+        },
+    ]
+    rsps.add(responses.GET, f"{ENDPOINT}/json/list", json=tabs)
+
+    def reply(**values: Any) -> FakeSocket:
+        value = {"result": {"result": {"value": json.dumps(values)}}}
+        return FakeSocket({"Runtime.evaluate": value})
+
+    signed = reply(access="a", refresh="r", cf="c")
+    opened: list[str] = []
+
+    def connect(url: str) -> FakeSocket:
+        opened.append(url)
+        return signed
+
+    assert cdp.fse_tokens(ENDPOINT, connect) == {"access": "a", "refresh": "r", "cf": "c"}
+    assert len(opened) == 1 and signed.closed
+    waiting = reply(access=None, refresh=None, cf=None)
+    assert cdp.fse_tokens(ENDPOINT, lambda _url: waiting) is None
+
+
+def test_open_tab(rsps: responses.RequestsMock) -> None:
+    rsps.add(responses.PUT, f"{ENDPOINT}/json/new", json={})
+    cdp.open_tab(ENDPOINT, "https://www.cupweb.it/x?a=b")
+    assert rsps.calls[0].request.url.endswith("/json/new?https://www.cupweb.it/x?a=b")
+    rsps.replace(responses.PUT, f"{ENDPOINT}/json/new", status=405)
+    with pytest.raises(NetworkError):
+        cdp.open_tab(ENDPOINT, "https://www.cupweb.it/")

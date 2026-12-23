@@ -14,8 +14,6 @@ SLOTS = [
 ]
 SLOTS_TARGET = [*SLOTS[:2], col("in target", "withinTarget"), *SLOTS[2:]]
 
-DELEGATIONS = [col("index", "index"), col("person", "label", 60)]
-RECIPES = [col("#", "index"), col("nre", "nre"), col("description", "description", 70)]
 PRIORITIES = [
     col("class", "class"),
     col("name", "name"),

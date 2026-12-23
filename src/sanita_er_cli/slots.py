@@ -17,12 +17,14 @@ from sanita_er_cli import htmlutil, knowledge, validation
 from sanita_er_cli.errors import ValidationError
 
 CLOSED_MARKER = "non sono prenotabili on line"
+ELSEWHERE_MARKER = "non sono prenotabili nella tua azienda di assistenza"
 EMPTY_MARKERS = ("nessuna disponibilita", "nessun appuntamento disponibile")
 _STEP_RE = re.compile(r"Passo\s*(\d+)\s*/\s*(\d+)", re.I)
 _DATE_RE = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 
 STATE_OPEN = "open"
 STATE_EMPTY = "empty"
+STATE_ELSEWHERE = "elsewhere"  # not bookable in the person's own authority
 STATE_CLOSED = "closed"
 STATE_UNKNOWN = "unknown"
 
@@ -177,10 +179,14 @@ def parse_slots_page(html: str) -> SlotsPage:
     step = (int(step_match.group(1)), int(step_match.group(2))) if step_match else None
     recipe = _parse_recipe(root)
     slots = _parse_slots(root)
-    if slots is not None:
-        return SlotsPage(STATE_OPEN if slots else STATE_EMPTY, step, recipe, slots)
-    if CLOSED_MARKER in text:
+    if slots:
+        return SlotsPage(STATE_OPEN, step, recipe, slots)
+    if CLOSED_MARKER in text:  # the page may also carry an empty results table
         return SlotsPage(STATE_CLOSED, step, recipe, [])
+    if ELSEWHERE_MARKER in text:
+        return SlotsPage(STATE_ELSEWHERE, step, recipe, [])
+    if slots is not None:
+        return SlotsPage(STATE_EMPTY, step, recipe, [])
     if any(marker in text for marker in EMPTY_MARKERS):
         return SlotsPage(STATE_EMPTY, step, recipe, [])
     return SlotsPage(STATE_UNKNOWN, step, recipe, [])

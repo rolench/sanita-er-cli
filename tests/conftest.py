@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 from collections.abc import Callable, Iterator
@@ -25,11 +26,18 @@ START = datetime(2026, 11, 2, 10, 0, tzinfo=ROME)
 BASE = "https://www.cupweb.it/cup_web_regionale"
 WIZARD = f"{BASE}/prenotazioneSpecialistica.htm"
 NRE = "080A00000000001"
+SELF_CF = "AAAAAA00A00A000A"
 SECRET_COOKIE = "FAKESESSIONVALUE0123456789ABCDEF.apicup1"
 
 
 def fixture_text(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def fake_token(seconds: float, mark: str = "t") -> str:
+    """An unsigned token that expires ``seconds`` after the start of the test."""
+    claims = json.dumps({"exp": int(START.timestamp() + seconds), "mark": mark}).encode()
+    return "h." + base64.urlsafe_b64encode(claims).decode().rstrip("=") + ".s"
 
 
 class Clock:
@@ -165,5 +173,19 @@ def mock_page(rsps: responses.RequestsMock, page: str, body: str, *, post: bool 
     rsps.add(method, f"{BASE}/{page}", body=body)
 
 
+def acting_page(name: str) -> str:
+    """A page of a session that is acting for ``name`` (the markup is CUPWeb's)."""
+    return f"""<html><body><h1><span class="b">Benvenuto, <span>Persona&nbsp;Zero</span></span></h1>
+    <div><span>Stai visualizzando i dati di </span><span>{name.replace(" ", "&nbsp;")}</span></div>
+    <a href="switchuser.htm">Torna alle mie prenotazioni</a></body></html>"""
+
+
+def mock_wizard(rsps: responses.RequestsMock) -> None:
+    """The page that says who is active (yourself) and the first step, with two prescriptions."""
+    mock_page(rsps, "prenotazione.htm", fixture_text("switch_links.html"))
+    mock_page(rsps, "prenotazioneSpecialistica.htm", fixture_text("recipes_list.html"))
+
+
 def mock_slots(rsps: responses.RequestsMock, fixture: str = "slots_step2.html") -> None:
+    mock_wizard(rsps)
     rsps.add(responses.POST, WIZARD, body=fixture_text(fixture))

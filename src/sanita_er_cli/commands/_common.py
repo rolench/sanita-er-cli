@@ -23,11 +23,29 @@ def profile_option(fn: F) -> F:
     return click.option(
         "--as",
         "as_profile",
-        metavar="PROFILE",
+        metavar="NAME",
         default=None,
-        help="Act for a delegation: the number from `delegations list`. Without it the session "
-        "keeps acting for whoever it acted for last (see actingAs in the output).",
+        help="Act for someone who delegated you: their name (see `delegations list`) or `self`.",
     )(fn)
+
+
+def authority_option(default: str | None) -> Callable[[F], F]:
+    """``--authority``, repeatable. ``default=None`` makes it mandatory."""
+
+    def decorator(fn: F) -> F:
+        return click.option(
+            "-a",
+            "--authority",
+            "authorities",
+            multiple=True,
+            metavar="NAME",
+            required=default is None,
+            default=(default,) if default else None,
+            help="Health authority (AUSL): romagna, bologna... or all (repeatable)."
+            + (f"  [default: {default}]" if default else ""),
+        )(fn)
+
+    return decorator
 
 
 def save_html_option(fn: F) -> F:

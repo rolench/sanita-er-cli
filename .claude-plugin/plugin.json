@@ -1,6 +1,6 @@
 {
   "name": "sanita-er",
-  "description": "Teach Claude Code to find open slots for a prescription on CUPWeb (Emilia-Romagna) and to watch until one appears, with the sanita-er CLI. Read-only.",
+  "description": "Teach Claude Code to use the Emilia-Romagna health portals (FSE and CUPWeb) with the sanita-er CLI: documents, prescriptions, free slots, appointments, for you and for who delegated you. Changes need your confirmation.",
   "version": "0.1.0",
   "author": {
     "name": "sanita-er-cli contributors"

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sanita-er-cli"
 dynamic = ["version"]
-description = "An agent-friendly command-line interface for CUPWeb, the Emilia-Romagna regional booking system: see which facilities have open slots for a prescription and watch until one appears (unofficial, read-only)."
+description = "An agent-friendly command-line interface for the Emilia-Romagna health portals (FSE and CUPWeb): documents, prescriptions, free slots and appointments, with confirmed changes (unofficial)."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -34,7 +34,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Needed only by `sanita-er auth login`, which reads the session cookie from a dedicated Chrome.
+# Needed only by `sanita-er auth login`, which reads the session from a dedicated Chrome.
 browser = ["websocket-client>=1.7"]
 
 [project.scripts]

@@ -8,7 +8,7 @@ this module and it contains names and dates, never values.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,7 +28,6 @@ class SessionData:
     validated_at: str | None = None
     # Who the server-side session currently acts for: "self", a delegation index, or "unknown".
     profile: str = SELF
-    extra: dict[str, Any] = field(default_factory=dict)
 
     @property
     def has_session_cookie(self) -> bool:

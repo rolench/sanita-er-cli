@@ -1,0 +1,212 @@
+[
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "A",
+     "count": 9,
+     "name": "Arancione"
+    },
+    {
+     "code": "B",
+     "count": 1,
+     "name": "Bianco"
+    },
+    {
+     "code": "R",
+     "count": 2,
+     "name": "Rosso"
+    },
+    {
+     "code": "V",
+     "count": 4,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 12,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 30,
+     "code": "B",
+     "count": 1,
+     "maximumTime": 30,
+     "name": "Bianco"
+    },
+    {
+     "averageTime": 45,
+     "code": "V",
+     "count": 2,
+     "maximumTime": 60,
+     "name": "Verde"
+    },
+    {
+     "averageTime": 100,
+     "code": "Z",
+     "count": 5,
+     "maximumTime": 210,
+     "name": "Azzurro"
+    }
+   ]
+  },
+  "id": "114-RA",
+  "name": "Pronto Soccorso Ravenna - Ospedale Santa Maria delle Croci"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 20,
+     "code": "V",
+     "count": 1,
+     "maximumTime": 20,
+     "name": "Verde"
+    }
+   ]
+  },
+  "id": "114-RC",
+  "name": "Pronto Soccorso Riccione - Ospedale Ceccarini"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 20,
+     "code": "V",
+     "count": 1,
+     "maximumTime": 20,
+     "name": "Verde"
+    }
+   ]
+  },
+  "id": "114-CE",
+  "name": "Pronto Soccorso Cesena - Ospedale Bufalini"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 20,
+     "code": "V",
+     "count": 1,
+     "maximumTime": 20,
+     "name": "Verde"
+    }
+   ]
+  },
+  "id": "114-LU",
+  "name": "Pronto Soccorso Lugo - Ospedale “Umberto I”"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 20,
+     "code": "V",
+     "count": 1,
+     "maximumTime": 20,
+     "name": "Verde"
+    }
+   ]
+  },
+  "id": "114-FO",
+  "name": "Pronto Soccorso Forlì - Ospedale Morgagni-Pierantoni"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    }
+   ],
+   "openingWait": [
+    {
+     "averageTime": 20,
+     "code": "V",
+     "count": 1,
+     "maximumTime": 20,
+     "name": "Verde"
+    }
+   ]
+  },
+  "id": "114-FA",
+  "name": "Pronto Soccorso Faenza"
+ },
+ {
+  "encountersStatus": {
+   "opening": [
+    {
+     "code": "R",
+     "count": 1,
+     "name": "Rosso"
+    },
+    {
+     "code": "V",
+     "count": 2,
+     "name": "Verde"
+    }
+   ],
+   "openingWait": []
+  },
+  "id": "114-RN",
+  "name": "Pronto Soccorso Rimini - Ospedale Infermi"
+ }
+]

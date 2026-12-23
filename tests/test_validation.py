@@ -71,13 +71,19 @@ def test_parse_duration_needs_a_unit() -> None:
             validation.parse_duration(bad)
 
 
-def test_profile_index() -> None:
-    assert validation.profile_index("self") is None
-    assert validation.profile_index("ME") is None
-    assert validation.profile_index("1") == 1
-    for bad in ("-1", "x", "99999", ""):
+def test_contacts_and_identifiers() -> None:
+    assert validation.phone("+39 333 000-0000") == "+393330000000"
+    assert validation.email(" a@example.it ") == "a@example.it"
+    assert validation.identifier("S1.2.3", what="id") == "S1.2.3"
+    for bad in ("12", "call me", "+39 333 x"):
         with pytest.raises(ValidationError):
-            validation.profile_index(bad)
+            validation.phone(bad)
+    for bad in ("a@b", "a b@example.it", ""):
+        with pytest.raises(ValidationError):
+            validation.email(bad)
+    for bad in ("..", "a/b", "a?b", ""):
+        with pytest.raises(ValidationError):
+            validation.identifier(bad, what="id")
 
 
 def test_loopback_url() -> None:

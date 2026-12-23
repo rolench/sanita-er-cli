@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The tool is read-only by design: requests to book, move or cancel appointments are out of scope. Please do not include personal data.
+        Changes always need a confirmation. Consents, delegations, contacts and deletions are out of scope on purpose. Please do not include personal data.
   - type: textarea
     id: problem
     attributes:

@@ -40,19 +40,23 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"], "max_content_width": 
 @click.version_option(__version__, "-V", "--version", prog_name="sanita-er")
 @click.pass_context
 def cli(ctx: click.Context, fmt: str | None, fields: str | None, debug: bool) -> None:
-    """sanita-er: free slots on CUPWeb (Emilia-Romagna) for humans and AI agents. Read-only.
+    """sanita-er: the Emilia-Romagna health portals (FSE, CUPWeb) for humans and AI agents.
+
+    Documents, prescriptions, free slots, appointments, payments: yours and of whoever delegated
+    you. Whatever changes data is only prepared, and sent by `confirm CODE`.
 
     \b
     Output is JSON when stdout is not a terminal. Errors are JSON objects on
-    stderr. Exit codes: 0 ok, 1 CUPWeb or network error, 2 setup needed (sign in
+    stderr. Exit codes: 0 ok, 1 service or network error, 2 setup needed (sign in
     again), 3 invalid input, 4 blocked by a safety rule, 5 internal error,
     6 `watch` found nothing before its time limit.
 
     \b
     Try:  sanita-er auth login
-          sanita-er slots 080A0XXXXXXXXXX --province MO
+          sanita-er documents list -c REFERTI
+          sanita-er prescriptions list --as "NAME"
+          sanita-er slots 080A0XXXXXXXXXX --authority all
           sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m
-          sanita-er info priorities
     """
     _state["debug"] = debug
     env = dict(os.environ)
@@ -74,13 +78,16 @@ def cli(ctx: click.Context, fmt: str | None, fields: str | None, debug: bool) ->
 
 def _register() -> None:
     from sanita_er_cli.commands import (
+        account,
         auth,
         bookings,
+        cau,
+        changes,
         config_cmd,
-        delegations,
         doctor,
+        documents,
+        emergency,
         info,
-        recipes,
         schema,
         slots,
         watch,
@@ -88,12 +95,15 @@ def _register() -> None:
 
     for module in (
         auth,
-        delegations,
-        recipes,
+        documents,
+        account,
+        bookings,
         slots,
         watch,
-        bookings,
+        changes,
         info,
+        emergency,
+        cau,
         config_cmd,
         doctor,
         schema,

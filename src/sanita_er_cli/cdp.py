@@ -1,9 +1,10 @@
-"""A dedicated Chrome for signing in, and reading the session cookie from it.
+"""A dedicated Chrome for signing in, and reading the sessions from it.
 
-CUPWeb sign-in is SPID or CIE, so a person has to do it in a real browser. The CLI starts Chrome
+The sign-in is SPID or CIE, so a person has to do it in a real browser. The CLI starts Chrome
 with a profile of its own and a debugging port on the loopback interface, waits until the person
-is signed in and reads the cupweb.it cookies through the Chrome DevTools Protocol. The user's
-everyday Chrome profile is never touched (recent Chrome versions would ignore the port on it).
+is signed in and reads the cupweb.it cookies and the FSE tokens through the Chrome DevTools
+Protocol. The user's everyday Chrome profile is never touched (recent Chrome versions would ignore
+the port on it).
 
 Only loopback endpoints are accepted: a cookie jar must never be fetched from another machine.
 """
@@ -20,11 +21,13 @@ import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import requests
 
 from sanita_er_cli import validation
 from sanita_er_cli.errors import NetworkError, SetupError, UpstreamError
+from sanita_er_cli.fse import LOGIN_ENTRY as FSE_APP_URL
 from sanita_er_cli.http import host_allowed
 
 DEFAULT_PORT = 9222
@@ -180,6 +183,47 @@ def cupweb_cookies(cdp_url: str, connector: Connector | None = None) -> list[dic
         for c in result.get("cookies", [])
         if is_cupweb_url(f"https://{str(c.get('domain', '')).lstrip('.')}/")
     ]
+
+
+_FSE_TOKENS_JS = """(() => {
+  const get = (key) =>
+    sessionStorage.getItem('fse20-' + key) || localStorage.getItem('fse20-' + key);
+  return JSON.stringify({access: get('access_token'), refresh: get('refresh_token'),
+    cf: get('main_codiceFiscale'), device: get('device_id'), tab: get('tab_id')});
+})()"""
+
+
+def fse_tokens(cdp_url: str, connector: Connector | None = None) -> dict[str, Any] | None:
+    """The tokens the FSE web app keeps in its own tab, once the person has signed in there."""
+    for tab in _json(cdp_url, "/json/list"):
+        if tab.get("type") != "page" or not str(tab.get("url", "")).startswith(FSE_APP_URL):
+            continue
+        ws_url = str(tab.get("webSocketDebuggerUrl", ""))
+        validation.loopback_url(ws_url)
+        sock = (connector or _default_connector)(ws_url)
+        try:
+            result = _call(
+                sock, 1, "Runtime.evaluate", {"expression": _FSE_TOKENS_JS, "returnByValue": True}
+            )
+        finally:
+            sock.close()
+        try:
+            tokens = json.loads(result["result"]["value"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if tokens.get("access") and tokens.get("refresh") and tokens.get("cf"):
+            return dict(tokens)
+    return None
+
+
+def open_tab(cdp_url: str, url: str) -> None:
+    base = validation.loopback_url(cdp_url)
+    try:
+        requests.put(f"{base}/json/new?{quote(url, safe=':/?=&')}", timeout=5).raise_for_status()
+    except requests.RequestException as exc:
+        raise NetworkError(
+            "Chrome did not open the page", hint=f"Open {url} by hand in that window."
+        ) from exc
 
 
 def close_browser(cdp_url: str, connector: Connector | None = None) -> None:

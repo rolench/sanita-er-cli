@@ -1,0 +1,270 @@
+[
+ {
+  "attesa": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 0,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 1,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 1
+  },
+  "id": "argenta",
+  "label": "Ospedale Argenta",
+  "lastUpdate": "02/11/2026 09:00:00",
+  "map": "https://example.org/map",
+  "tot": 3,
+  "visita": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 0,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 2
+  }
+ },
+ {
+  "attesa": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 0,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 3,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 3
+  },
+  "id": "delta",
+  "label": "Ospedale Del Delta",
+  "lastUpdate": "02/11/2026 06:30:00",
+  "map": "https://example.org/map",
+  "tot": 6,
+  "visita": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 1,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 2,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 0,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 3
+  }
+ },
+ {
+  "attesa": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 7,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 4,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 11
+  },
+  "id": "cona",
+  "label": "Ospedale di Cona",
+  "lastUpdate": "02/11/2026 09:50:12",
+  "map": "https://example.org/map",
+  "tot": 34,
+  "visita": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 2,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 10,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 11,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 0,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 23
+  }
+ },
+ {
+  "attesa": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 0,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 0,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 0
+  },
+  "id": "cento",
+  "label": "Ospedale Cento",
+  "lastUpdate": "02/11/2026 09:00:00",
+  "map": "https://example.org/map",
+  "tot": 1,
+  "visita": {
+   "priorities": [
+    {
+     "code": "R",
+     "count": 0,
+     "name": "Rosso"
+    },
+    {
+     "code": "A",
+     "count": 0,
+     "name": "Arancio"
+    },
+    {
+     "code": "Z",
+     "count": 0,
+     "name": "Azzurro"
+    },
+    {
+     "code": "V",
+     "count": 1,
+     "name": "Verde"
+    },
+    {
+     "code": "B",
+     "count": 0,
+     "name": "Bianco"
+    }
+   ],
+   "tot": 1
+  }
+ }
+]

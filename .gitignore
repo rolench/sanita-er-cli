@@ -28,3 +28,14 @@ page.html
 .idea/
 .vscode/
 .DS_Store
+
+# Only the README is tracked: the rest of the documentation is kept elsewhere
+/docs/
+/AGENTS.md
+/CHANGELOG.md
+/CODE_OF_CONDUCT.md
+/CONTRIBUTING.md
+/SECURITY.md
+
+# Private notes with personal data: never track
+/archivio/

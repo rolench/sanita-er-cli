@@ -1,4 +1,4 @@
-"""The slot-list parser and the filters, on a trimmed copy of the real page."""
+"""The slot-list parser and the filters, on a synthetic page with CUPWeb's markup."""
 
 from __future__ import annotations
 
@@ -132,3 +132,19 @@ def test_unknown_and_empty_pages() -> None:
         '<table class="tbElenco" summary="Elenco risultati"><tbody></tbody></table>'
     )
     assert slots.parse_slots_page(table_without_rows).state == slots.STATE_EMPTY
+
+
+def test_a_closed_page_with_an_empty_table_is_closed() -> None:
+    page = fixture_text("slots_closed.html").replace(
+        "</body>", '<table class="tbElenco" summary="Elenco risultati"></table></body>'
+    )
+    assert slots.parse_slots_page(page).state == slots.STATE_CLOSED
+
+
+def test_not_bookable_in_your_own_authority() -> None:
+    page = (
+        "<body>Passo 2 / 4 <p>Le prestazioni prescritte non sono prenotabili nella tua "
+        '"Azienda di assistenza" tramite questo servizio.</p>'
+        '<table class="tbElenco" summary="Elenco risultati"></table></body>'
+    )
+    assert slots.parse_slots_page(page).state == slots.STATE_ELSEWHERE

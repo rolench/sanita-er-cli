@@ -10,7 +10,6 @@ from urllib.parse import urlparse
 from sanita_er_cli.errors import ValidationError
 
 MIN_INTERVAL_SECONDS = 300
-MAX_PROFILE_INDEX = 50
 
 _NRE_RE = re.compile(r"^[0-9A-Z]{15}$")
 _PROVINCE_RE = re.compile(r"^[A-Z]{2}$")
@@ -98,17 +97,26 @@ def parse_duration(text: str) -> int:
     )
 
 
-def profile_index(value: str) -> int | None:
-    """``self`` (None) or the number of a delegation, as used by ``--as``."""
-    raw = value.strip().lower()
-    if raw in {"self", "me"}:
-        return None
-    if raw.isdigit() and int(raw) <= MAX_PROFILE_INDEX:
-        return int(raw)
-    raise ValidationError(
-        f"Invalid profile {value!r}",
-        hint="Use `self` or the number of a delegation from `sanita-er delegations list`.",
-    )
+def phone(value: str) -> str:
+    cleaned = re.sub(r"[\s./-]", "", value)
+    if not re.fullmatch(r"\+?\d{6,15}", cleaned):
+        raise ValidationError(f"{value!r} is not a phone number")
+    return cleaned
+
+
+def email(value: str) -> str:
+    cleaned = value.strip()
+    if len(cleaned) > 120 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s.]+", cleaned):
+        raise ValidationError(f"{value!r} is not an e-mail address")
+    return cleaned
+
+
+def identifier(value: str, *, what: str) -> str:
+    """An identifier that ends up in a URL path or query."""
+    cleaned = value.strip()
+    if not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", cleaned) or set(cleaned) <= {"."}:
+        raise ValidationError(f"Invalid {what} {value!r}")
+    return cleaned
 
 
 def loopback_url(url: str) -> str:

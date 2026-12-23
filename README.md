@@ -1,4 +1,4 @@
-# sanita-er: free slots on CUPWeb, from the command line
+# sanita-er: the Emilia-Romagna health portals, from the command line
 
 [![CI](https://github.com/lore2601/sanita-er-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/lore2601/sanita-er-cli/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/lore2601/sanita-er-cli/actions/workflows/codeql.yml/badge.svg)](https://github.com/lore2601/sanita-er-cli/actions/workflows/codeql.yml)
@@ -6,26 +6,28 @@
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
-`sanita-er` is a command-line interface for [CUPWeb](https://www.cupweb.it/), the online booking
-portal of the **Emilia-Romagna** health service (SSN). Given the number of a prescription (the
-*NRE*), it shows **which facilities have a free slot and when**, filtered by province, municipality
-or facility, and it can **watch** that list every few minutes until a slot appears in your area. It is
-meant for **people** who are tired of reloading the portal and for **AI agents** (Claude Code, Gemini
-CLI, Codex, scripts). Output is predictable JSON.
+`sanita-er` is a command-line interface for the two health portals of **Emilia-Romagna**: the
+[Fascicolo Sanitario Elettronico](https://www.fascicolo-sanitario.it/fse20/) (FSE) and
+[CUPWeb](https://www.cupweb.it/). It lists and downloads your medical **documents**, shows
+**prescriptions**, **appointments** and **payments**, finds **which facilities have a free slot and
+when**, **watches** until one opens near you, and prepares **bookings**: for you and for the people who
+delegated you. It is meant for **people** and for **AI agents** (Claude Code, Gemini CLI, Codex,
+scripts). Output is predictable JSON.
 
-It is **read-only**: it never books, moves or cancels an appointment. It works on **your own
+**Nothing is changed by surprise.** A command that would book, cancel or modify only prints a *plan*;
+`sanita-er confirm CODE` carries it out, once, within ten minutes. The CLI works on **your own
 session**, after you sign in yourself with SPID or CIE, and everything stays on your computer.
 
 > **Unofficial.** Not affiliated with or endorsed by Regione Emilia-Romagna, Lepida or any health
-> authority. CUPWeb has no public API: the CLI reads the pages a signed-in user sees, so a redesign of
-> the portal can break it (a weekly workflow checks the assumptions that can be checked anonymously).
+> authority. There is no public API: the CLI uses what the websites use for a signed-in user, so a
+> redesign can break it (a weekly workflow checks what can be checked anonymously).
 > Nothing here is medical or legal advice.
 
 ```console
 $ sanita-er slots 080A0XXXXXXXXXX --province MO
-DATE        DAYS  FACILITY                         MUNICIPALITY         PROV  UNIT
+DATE        DAYS  FACILITY                       MUNICIPALITY         PROV  UNIT
 2026-11-06  4     OSPEDALE BETA POLIAMBULATORI   Modena               MO    MO ESAME OSP BETA
-2026-11-11  9     CASA DI CURA GAMMA  Castelfranco Emilia  MO    CC GAMMA CASTELFRANCO - ESAME
+2026-11-11  9     CASA DI CURA GAMMA             Castelfranco Emilia  MO    CC GAMMA CASTELFRANCO - ESAME
 
 $ sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m
 {"event":"start","at":"2026-11-02T10:00:00+01:00","nre":"080A0XXXXXXXXXX","interval":600,"mode":"first"}
@@ -34,10 +36,14 @@ $ sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m
 {"event":"match","at":"2026-11-02T10:11:10+01:00","poll":2,"changed":false,"count":2,"slots":[{"facility":"OSPEDALE BETA POLIAMBULATORI",...}]}
 ```
 
-(The examples use an invented prescription number.)
+(Prescription numbers and facilities in the examples are invented.)
 
 ## Features
 
+- **Documents.** List by category and date, read the details, download one or all of them.
+- **The whole region.** `slots --authority all` asks every AUSL; `bookings list` covers all eight.
+- **Two-step changes.** Book, cancel, join a waiting list, annotate a document: first the plan, then
+  your confirmation. A change is never retried automatically.
 - **Where and when.** The first free slot of every facility for a prescription (`sanita-er slots`),
   sorted by date, with the unit, the address-derived municipality and province, and how many days away
   it is.
@@ -50,12 +56,11 @@ $ sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m
   prescription's priority class (U, B, D, P); `sanita-er info` explains the classes and the
   guarantee path (*percorso di tutela*).
 - **Honest about phone-only services.** When CUPWeb says a service is not bookable online, you get
-  `bookableOnline: false` and the channels to use (the regional toll-free number, the AUSL Romagna
-  open-agendas address), instead of a watcher that waits forever.
-- **Delegations.** `--as N` acts for a person you hold a delegation for; `actingAs` always says for
+  `bookableOnline: false` and the channels to use (such as the regional toll-free number), instead of a watcher that waits forever.
+- **Delegations.** `--as "NAME"` acts for a person who delegated you; `actingAs` always says for
   whom the answer is.
-- **Safe with your data.** The session cookie is stored `0600`, never printed and sent only to
-  `cupweb.it`. Doctor, exemption and diagnostic question are hidden unless you ask for `--full`.
+- **Safe with your data.** Sessions and downloads are stored `0600`; tokens and cookies are never
+  printed and are sent only to the service they belong to. Doctor, exemption and diagnostic question are hidden unless you ask for `--full`.
 - **Agent-friendly:**
   - JSON when piped, NDJSON events for long-running commands
   - `--fields` to trim output
@@ -72,45 +77,60 @@ Chrome needs the small `browser` extra (`websocket-client`).
 ```bash
 pipx install "sanita-er-cli[browser] @ git+https://github.com/lore2601/sanita-er-cli"
 # or, from a checkout:  uv sync && uv run sanita-er --help
-sanita-er doctor     # checks your setup and that CUPWeb still looks as the CLI expects
+sanita-er doctor     # checks your setup and that the services look as the CLI expects
 ```
 
 ## Quick start
 
 ```bash
-sanita-er auth login                  # opens Chrome on CUPWeb: sign in with SPID or CIE
+sanita-er auth login                  # opens Chrome: one sign-in with SPID or CIE for both services
+sanita-er documents list -c REFERTI
+sanita-er documents download 123456 -o ~/referti
+sanita-er prescriptions list          # the numbers (NRE) to use below
 sanita-er slots 080A0XXXXXXXXXX       # every facility with its first free slot
 sanita-er slots 080A0XXXXXXXXXX --province MO --within-target --kind visit
 sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m --for 3d
+sanita-er appointments 080A0XXXXXXXXXX --authority modena   # day, time and slot code
+sanita-er book 080A0XXXXXXXXXX --slot CODE                   # prints the plan, sends nothing
+sanita-er confirm CODE                                       # books it
 ```
 
 `auth login` starts Chrome with a profile of its own (your everyday profile is untouched), waits
-until CUPWeb accepts the session, saves it, and closes that Chrome. If you prefer, copy a
+until both services accept the sign-in, saves the sessions, and closes that Chrome. If you prefer, copy a
 `JSESSIONID` from a browser you are already signed in with and run `sanita-er auth import`.
-
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `auth login` / `import` / `status` / `logout` | Sign in through Chrome (SPID/CIE) or import a cookie; check or drop the session |
-| `slots NRE` | First free slot of every facility, with area, date and waiting-target filters |
+| `documents list` / `show` / `download` / `categories` | Medical documents of the FSE |
+| `documents exports` / `download-export` | Bulk archives already requested |
+| `prescriptions list` | Prescriptions that can be booked |
+| `slots NRE` | First free slot of every facility: by area (CUPWeb), or in any AUSL with `--authority` (FSE) |
 | `watch NRE` | Poll `slots` every few minutes until one matches; NDJSON events, notification, `--exec`, `--log` |
+| `bookings list` / `history` / `document`, `waitlists list` | Appointments, their sheets, waiting lists |
+| `profile show`, `delegations list`, `notifications settings` | Family doctor and hours, consents, people you can act for |
+| `activity list`, `payments list` / `receipt` | Who accessed the record; payments and receipts |
+| `appointments NRE` | Bookable days and times in one AUSL (*not yet exercised on the real service*) |
+| `book`, `bookings cancel`, `waitlists join` / `leave`, `documents mark` / `note` / `request-export` | **Prepare** a change and print the plan |
+| `confirm CODE` | **Carry out** a plan |
 | `info priorities` / `channels` / `rights` / `deadline` | Priority classes, where to turn, the guarantee path, the latest date for a class |
-| `delegations list`, `recipes list` | *Experimental.* The people you can act for, the prescriptions CUPWeb offers |
-| `bookings list` / `history`, `waitlists list` | *Experimental.* Booked and past appointments, official waiting lists |
+| `emergency list` / `show NAME` | Patients waiting now in the emergency departments (PS) of Romagna, Ferrara and Bologna, by colour code; average wait for Romagna only. No login. Indicative: in an emergency call 112 or 118 |
+| `cau list` | The CAU, for minor urgent problems: address, hours, open now (`--open`), by province or nearest to a town (`--near PLACE`). No login, no waits: nobody publishes them |
 | `doctor`, `schema`, `config show` / `init` | Setup check, command introspection for agents, configuration |
 
 Global options (`-f`, `--fields`, `--debug`) go **before** the command. `sanita-er schema` prints the
 exact options of every command.
 
-### Experimental commands
+### What has been tested, and what has not
 
-`delegations`, `recipes`, `bookings` and `waitlists` read pages that follow the patterns documented in
-the public pages and are tested on anonymised synthetic pages, but they
-have not been checked against a signed-in account yet. If one returns nothing or looks wrong, run it
-with `--save-html FILE`, **remove the personal data**, and open an issue. `slots` and `watch` are
-based on a real page captured from a signed-in session.
+The reading commands were checked against the real services, delegations included. **The changes were not**: `confirm` is tested on simulated answers only, with requests
+rebuilt from the public code of the web app, and so is `appointments`. The first time you book, check
+the result on the website.
+
+Left to the website on purpose: consents, giving or revoking delegations, changing doctor, exemptions,
+contacts, uploading or deleting documents, moving an appointment, paying.
 
 ## Output and exit codes
 
@@ -120,10 +140,10 @@ object on stderr with `exitCode`, `reason`, `message` and, usually, a `hint`.
 | Code | Meaning |
 |---|---|
 | 0 | Ok (for `watch`: a slot matched) |
-| 1 | CUPWeb or network error |
+| 1 | Service or network error; with `outcomeUnknown`, check before repeating |
 | 2 | Setup needed: no session, or it expired. Run `sanita-er auth login` |
-| 3 | Invalid input (NRE, province, date, duration, profile) |
-| 4 | Blocked by a safety rule (for example an interval below five minutes) |
+| 3 | Invalid input (NRE, province, date, duration, person) |
+| 4 | Blocked by a safety rule (interval below five minutes, plan expired or already used) |
 | 5 | Internal error (re-run with `--debug`) |
 | 6 | `watch` ended without a match |
 
@@ -145,23 +165,25 @@ Environment variables override it: `SANITA_ER_FORMAT`, `SANITA_ER_PROVINCES`, `S
 
 ## Privacy and safety
 
-- Everything is local. There is no telemetry and nothing is sent anywhere but `cupweb.it`.
+- Everything is local. There is no telemetry and nothing is sent anywhere but the two portals.
+  `emergency` and `cau` read public pages of the health authorities and of the region, anonymously;
+  the place given to `--near` stays on your computer.
 - Prescriptions, appointments and waiting lists are health data. Treat saved pages (`--save-html`)
   and the `--log` file accordingly.
 - Polling is slow on purpose: CUPWeb serves a whole region. Use `watch`, not a tight loop.
-- Your use of CUPWeb is subject to its terms; automating your own account in read-only mode is your
+- Your use of CUPWeb is subject to its terms; automating your own account is your
   responsibility.
 
 ## Limits
 
 - **Phone-only services.** Many services, especially follow-up visits, are not bookable online at all.
   `slots` tells you; a watcher cannot change that.
-- **Sessions end.** Regular polling should keep CUPWeb's idle timeout from firing, but this has not
+- **Sessions end.** The FSE one lasts an hour at most. On CUPWeb, regular polling should keep CUPWeb's idle timeout from firing, but this has not
   been measured over days and the absolute limit is not documented. Signing in with SPID or CIE
   cannot be automated: when the session ends, `watch` stops with exit code 2 and you sign in again.
-- **One authority at a time.** The list is the one CUPWeb shows for your authority (for example AUSL
-  Romagna). Changing authority is not supported yet.
-- **Page-based.** There is no public API: a change in the portal can break a command.
+- **`watch` follows CUPWeb,** so it sees your own authority only. For the others use
+  `slots --authority`, which has no addresses.
+- **Page-based.** There is no public API: a change in the portals can break a command.
 
 ## License
 
