@@ -125,7 +125,8 @@ def test_the_rotated_pair_is_saved_before_it_is_used(
     saved = tokens.load()
     assert saved is not None and saved.access == new["accessToken"]
     assert saved.refresh == new["refreshToken"]
-    assert stat.S_IMODE(tokens.path.stat().st_mode) == 0o600
+    if os.name == "posix":  # Windows has no such permissions
+        assert stat.S_IMODE(tokens.path.stat().st_mode) == 0o600
     assert sent(rsps, "GET", REFRESH)[0].headers["X-Refresh"] == old_refresh
     last = sent(rsps, "GET", f"{F}/menu/elenco")[-1].headers
     assert last["Authorization"] == "Bearer " + new["accessToken"] and "X-Refresh" not in last
@@ -286,7 +287,8 @@ def test_download_is_private_and_never_overwrites(
         result = run("documents", "download", "7", "-o", str(tmp_path / "out"))
         path = Path(result.json["files"][0]["file"])
         assert path.read_bytes() == b"%PDF" and path.parent == tmp_path / "out"
-        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        if os.name == "posix":  # Windows has no such permissions
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600
         names.append(path.name)
     assert names == ["2026-05-01_referto-di-prova_7.pdf", "2026-05-01_referto-di-prova_7-1.pdf"]
 

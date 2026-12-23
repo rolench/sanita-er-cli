@@ -59,7 +59,8 @@ $ sanita-er watch 080A0XXXXXXXXXX --province MO --every 10m
   `bookableOnline: false` and the channels to use (such as the regional toll-free number), instead of a watcher that waits forever.
 - **Delegations.** `--as "NAME"` acts for a person who delegated you; `actingAs` always says for
   whom the answer is.
-- **Safe with your data.** Sessions and downloads are stored `0600`; tokens and cookies are never
+- **Safe with your data.** Sessions and downloads are stored `0600` (on Windows, with the permissions
+  of your user folder); tokens and cookies are never
   printed and are sent only to the service they belong to. Doctor, exemption and diagnostic question are hidden unless you ask for `--full`.
 - **Agent-friendly:**
   - JSON when piped, NDJSON events for long-running commands
