@@ -1,0 +1,18 @@
+{
+  "name": "sanita-er-cli",
+  "owner": {
+    "name": "sanita-er-cli contributors"
+  },
+  "metadata": {
+    "description": "Emilia-Romagna health portals (FSE, CUPWeb) tooling for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "sanita-er",
+      "source": "./",
+      "description": "Skill for the sanita-er CLI: documents, prescriptions, free slots and appointments on the FSE and CUPWeb. Changes need your confirmation.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}

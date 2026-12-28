@@ -1,0 +1,12 @@
+{
+  "name": "sanita-er",
+  "description": "Teach Claude Code to use the Emilia-Romagna health portals (FSE and CUPWeb) with the sanita-er CLI: documents, prescriptions, free slots, appointments, for you and for who delegated you. Changes need your confirmation.",
+  "version": "0.1.0",
+  "author": {
+    "name": "sanita-er-cli contributors"
+  },
+  "homepage": "https://github.com/rolench/sanita-er-cli",
+  "repository": "https://github.com/rolench/sanita-er-cli",
+  "license": "Apache-2.0",
+  "keywords": ["cupweb", "emilia-romagna", "healthcare", "waiting-times", "booking", "skills"]
+}
