@@ -36,10 +36,6 @@ dependencies = [
 [project.optional-dependencies]
 # Needed only by `sanita-er auth login`, which reads the session from a dedicated Chrome.
 browser = ["websocket-client>=1.7"]
-# Needed only by `sanita-er mcp` (MCP server mode).
-mcp = ["mcp>=2,<3"]
-# Needed only by `sanita-er mcp --http` (remote MCP server).
-remote = ["fastmcp>=4.2,<5"]
 
 [project.scripts]
 sanita-er = "sanita_er_cli.__main__:main"
@@ -51,8 +47,6 @@ Issues = "https://github.com/rolench/sanita-er-cli/issues"
 
 [dependency-groups]
 dev = [
-  "mcp>=2,<3",
-  "fastmcp>=4.2,<5",
   "pytest>=8.2",
   "pytest-cov>=5.0",
   "responses>=0.25",
