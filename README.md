@@ -190,12 +190,12 @@ downloads when `--out` is not given.
 
 ## MCP server
 
-> **Not yet tried in real use.** The MCP server, local and remote, has only been checked with automated tests and test clients. Please [report](https://github.com/rolench/sanita-er-cli/issues) what does not work.
+> **Experimental, on the `mcp` branch only, and not yet tried in real use.** The MCP server, local and remote, has only been checked with automated tests and test clients. Please [report](https://github.com/rolench/sanita-er-cli/issues) what does not work.
 
 The same commands are available as an [MCP](https://modelcontextprotocol.io/) server, for Claude Code, Claude Desktop, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and other clients:
 
 ```bash
-pipx install --force "sanita-er-cli[browser,mcp] @ git+https://github.com/rolench/sanita-er-cli"
+pipx install --force "sanita-er-cli[browser,mcp] @ git+https://github.com/rolench/sanita-er-cli@mcp"
 claude mcp add --scope user sanita-er -- sanita-er mcp      # Claude Code
 codex mcp add sanita-er -- sanita-er mcp                    # OpenAI Codex
 ```

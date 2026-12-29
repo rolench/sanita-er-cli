@@ -51,7 +51,8 @@ def command(
     """Run as an MCP server, for Claude, Codex, Antigravity and other MCP clients.
 
     By default the client starts this command by itself and talks to it over stdio: see
-    the README. Needs the `mcp` extra: pipx install "sanita-er-cli[browser,mcp] @ git+https://github.com/rolench/sanita-er-cli".
+    the README. Needs the `mcp` extra: pipx install
+    "sanita-er-cli[browser,mcp] @ git+https://github.com/rolench/sanita-er-cli@mcp".
 
     No tool changes data: those that prepare a booking or another change return a plan, and only
     `sanita-er confirm CODE`, run by the person in a terminal, carries it out.
@@ -90,7 +91,7 @@ def command(
         raise SetupError(
             f"This mode needs the optional '{extra}' dependencies",
             hint="Install the extra: pipx install --force "
-            f"'sanita-er-cli[browser,{extra}] @ git+https://github.com/rolench/sanita-er-cli'",
+            f"'sanita-er-cli[browser,{extra}] @ git+https://github.com/rolench/sanita-er-cli@mcp'",
             reason="missingDependency",
         ) from exc
     if over_http:
