@@ -190,6 +190,8 @@ downloads when `--out` is not given.
 
 ## MCP server
 
+> **Not yet tried in real use.** The MCP server, local and remote, has only been checked with automated tests and test clients. Please [report](https://github.com/rolench/sanita-er-cli/issues) what does not work.
+
 The same commands are available as an [MCP](https://modelcontextprotocol.io/) server, for Claude Code, Claude Desktop, OpenAI Codex, Google Antigravity, Gemini CLI, Cursor and other clients:
 
 ```bash
@@ -224,7 +226,7 @@ Beyond localhost it refuses to start without authentication:
 | `SANITA_ER_MCP_TOKEN` | A bearer token of at least 32 random characters (`openssl rand -hex 32`) |
 | `SANITA_ER_MCP_OAUTH` | `google` or `github`, instead of the token or with it |
 | `SANITA_ER_MCP_OAUTH_CLIENT_ID`, `SANITA_ER_MCP_OAUTH_CLIENT_SECRET` | The OAuth application |
-| `SANITA_ER_MCP_ALLOWED_USERS` | Who may sign in: e-mail addresses (Google), user names or ids (GitHub) |
+| `SANITA_ER_MCP_ALLOWED_USERS` | Who may sign in: e-mail addresses (Google), user names or numeric ids (GitHub; a name made only of digits is not accepted) |
 | `SANITA_ER_MCP_PUBLIC_URL` | The https address of the server, without a path |
 
 ## Privacy and safety
